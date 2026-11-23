@@ -12,6 +12,12 @@
 <meta property="og:url" content="https://pitch-music.github.io/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PITCH歌詞">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0b12'/%3E%3Cpath d='M22 44V20h12a8 8 0 0 1 0 16h-6' fill='none' stroke='%23e0344a' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,6 +31,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html,body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
 body{min-height:100dvh}
 a{color:inherit}
@@ -102,6 +109,29 @@ body.singing #sing{display:flex}
 .hint{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;box-shadow:0 8px 30px #0008;opacity:0;pointer-events:none;transition:opacity .3s}
 .hint.show{opacity:1;pointer-events:auto}
 
+/* 通信なしモード */
+.local{display:none;position:relative;width:100%;aspect-ratio:16/9;max-height:38dvh;margin:0 auto;padding:14px 18px;gap:16px;align-items:center;background:radial-gradient(circle at 25% 40%,color-mix(in srgb,var(--accent) 38%,#0d0b12),#0d0b12 72%)}
+body.lmode .video .frame{display:none}
+body.lmode .local{display:flex}
+.local img{height:100%;max-height:160px;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:0 8px 30px #0008;flex:none}
+.local .ctl{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.local .badge{font-size:12px;color:#d8d0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.local .row{display:flex;align-items:center;gap:12px}
+.local .pp{width:54px;height:54px;border-radius:50%;background:var(--accent);color:#fff;font-size:22px;display:grid;place-items:center;flex:none}
+.local .pp:disabled{opacity:.35}
+.local input[type=range]{width:100%;accent-color:var(--accent)}
+.local .tm{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.local .need{font-size:14px;line-height:1.6;color:#e8e2ee}
+.local .need button{margin-top:8px}
+.tools .src{font-weight:700;color:var(--ink)}
+.offline{background:var(--bg2);border:1px dashed var(--line);border-radius:12px;padding:14px 16px;margin:18px 0 0}
+.offline .ot{font-weight:900;font-size:16px}
+.offline p{font-size:13.5px;color:#cfc8d8;line-height:1.7;margin:6px 0 10px}
+.offline .ost{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6}
+.offline .ost b{color:var(--ink)}
+.card .lc{display:none;position:absolute;top:8px;right:8px;background:#0d0b12cc;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
+.card.has-local .lc{display:block}
+button.pill{cursor:pointer}
 @media (min-width:960px){
   .stage{flex-direction:row}
   .video{width:48%;display:flex;flex-direction:column;justify-content:center;padding:20px;background:var(--bg);border-right:1px solid var(--line)}
@@ -138,10 +168,22 @@ body.singing #sing{display:flex}
     <div class="nav"><button id="prev" aria-label="前の曲">⏮</button><button id="next" aria-label="次の曲">⏭</button></div>
   </div>
   <div class="stage">
-    <div class="video"><div class="frame"><div id="player"></div></div></div>
+    <div class="video"><div class="frame"><div id="player"></div></div>
+      <div class="local" id="local">
+        <img id="localImg" alt="">
+        <div class="ctl" id="localCtl">
+          <div class="badge" id="localName"></div>
+          <div class="row"><button class="pp" id="pp" aria-label="再生">▶</button><div style="flex:1;min-width:0"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="再生位置"><div class="tm" id="tm">0:00 / 0:00</div></div></div>
+        </div>
+        <div class="need" id="localNeed" hidden>📵 通信なしで歌うモードです。<br>この曲の音源ファイル(mp3など)を選んでください。<br><button class="pill main" id="pickHere">音源を選ぶ</button></div>
+      </div>
+      <audio id="aud" preload="auto" playsinline></audio>
+      <input type="file" id="pickFile" accept="audio/*,.mp3,.m4a" multiple hidden>
+    </div>
     <div class="side">
       <div class="tools">
         <div class="grp"><span class="lbl">文字</span><button id="fsDown" aria-label="文字を小さく">A−</button><button id="fsUp" aria-label="文字を大きく">A＋</button></div>
+        <div class="grp"><button class="src" id="srcBtn">📵 通信なしで歌う</button></div>
         <div class="grp"><span class="lbl">歌詞のタイミング</span><button id="offDown" aria-label="歌詞を遅らせる">遅く</button><span class="val" id="offVal">±0.0</span><button id="offUp" aria-label="歌詞を早める">早く</button></div>
       </div>
       <div class="lyrics" id="lyrics"></div>
@@ -165,7 +207,7 @@ const store = {
 // ---------- 一覧 ----------
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const FOOT = `<footer>© 2026 PITCH ／ 楽曲・ボーカルはAI(Musicful)、作詞はPITCH×Claudeで制作しています。動画はYouTubeから再生しています。</footer>`;
-const HOW = `<div class="how">曲を選んで<b>動画を再生</b>すると、<b>いま歌うところ</b>が光って流れます。行をタップするとそこから再生。歌詞が早い・遅いと感じたら「歌詞のタイミング」で合わせてください。</div>`;
+const HOW = `<div class="how">曲を選んで<b>動画を再生</b>すると、<b>いま歌うところ</b>が光って流れます。行をタップするとそこから再生。歌詞が早い・遅いと感じたら「歌詞のタイミング」で合わせてください。<br>📵 通信量が気になるときは、アルバムのページの<b>「通信なしで歌う」</b>で、スマホに保存した音源でも歌えます。</div>`;
 
 function renderHome(){
   const el = $("#home");
@@ -181,7 +223,7 @@ function renderHome(){
   const s = $("#shelf");
   ALBUMS.forEach(a=>{
     const c=document.createElement("a"); c.className="alb"; c.href="#"+a.slug; c.style.setProperty("--c",a.color||a.tracks[0].color);
-    c.innerHTML=`<img src="img/${a.slug}.jpg" alt="" loading="lazy"><div><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.tagline)}</div><div class="an">全${a.tracks.length}曲</div></div>`;
+    c.innerHTML=`<img src="img/${a.slug}_s.jpg" alt="" loading="lazy"><div><div class="at">${esc(a.title)}</div><div class="ad">${esc(a.tagline)}</div><div class="an">全${a.tracks.length}曲</div></div>`;
     s.appendChild(c);
   });
 }
@@ -191,10 +233,16 @@ function renderAlbum(a){
   el.innerHTML = `
     <a class="brand back2" href="#">‹ PITCH SING ALONG</a>
     <div class="hero">
-      <img src="img/${a.slug}.jpg" alt="アルバム「${esc(a.title)}」のジャケット" width="132" height="132">
+      <img src="img/${a.slug}_s.jpg" alt="アルバム「${esc(a.title)}」のジャケット" width="132" height="132">
       <div><h1 class="${a.title.length>12?"long":""}">${esc(a.title)}</h1><p>${esc(a.tagline)}<br>全${a.tracks.length}曲・歌詞つき</p></div>
     </div>
     <div class="grid" id="grid"></div>
+    <div class="offline">
+      <div class="ot">📵 通信なしで歌う</div>
+      <p>スマホに保存した音源ファイル(mp3など)を選ぶと、動画なしで音だけ流れて、歌詞はいつも通り光ります。通信量はかかりません。ファイルはこのスマホの中で読むだけで、どこにも送りません。アルバムの曲をまとめて選べます。</p>
+      <button class="pill main" id="pickAlbum">このアルバムの音源を選ぶ</button>
+      <div class="ost" id="ost"></div>
+    </div>
     <div class="links">
       ${a.link?`<a class="pill main" href="${a.link}" target="_blank" rel="noopener">♪ 配信で聴く</a>`:""}
       ${a.full_mv?`<a class="pill" href="https://youtu.be/${a.full_mv}" target="_blank" rel="noopener">▶ ${a.full_mv_label||"全曲ノンストップMV"}</a>`:""}
@@ -208,29 +256,78 @@ function renderAlbum(a){
     c.innerHTML = `<div class="th" style="background-image:url(https://i.ytimg.com/vi/${t.yt}/mqdefault.jpg)"></div>
       <div class="meta"><div class="no">${String(i+1).padStart(2,"0")}</div><div class="tt"></div><div class="hk"></div></div>`;
     c.querySelector(".tt").textContent=t.title; c.querySelector(".hk").textContent=t.hook;
+    c.insertAdjacentHTML("beforeend",'<span class="lc">📵 音源OK</span>');
+    if(localFiles[a.slug+"/"+t.slug]) c.classList.add("has-local");
     g.appendChild(c);
   });
+  $("#pickAlbum").onclick=()=>{ pickCtx={album:a}; $("#pickFile").value=""; $("#pickFile").click(); };
+  albumStatus(a);
+}
+function albumStatus(a, miss){
+  const n=a.tracks.filter(t=>localFiles[a.slug+"/"+t.slug]).length, el=$("#ost"); if(!el) return;
+  el.innerHTML = n ? `<b>${a.tracks.length}曲中 ${n}曲</b> の音源を読み込みました。曲を選ぶと、通信なしで歌えます。<br>※ページを閉じたら、もう一度選んでください。` : "";
+  if(miss&&miss.length){ el.insertAdjacentHTML("beforeend",`<br>合わなかったファイル: ${miss.map(esc).join("、")}`); }
 }
 
 // ---------- 歌う画面 ----------
 let player=null, apiReady=false, album=null, ti=-1, rows=[], cur=-2, userScrollUntil=0, pendingAutoplay=false;
 let offset = store.get("offset",0), fs = store.get("fs",0);
+// 通信なしモード: スマホの音源ファイルを <audio> で鳴らす(ファイルは端末内で読むだけ)
+const localFiles = {};               // "album/track" → {url, name}
+let offlineMode = store.get("offline", false), isLocal = false, pickCtx = null;
+const aud = $("#aud");
+const nrm = s => String(s).normalize("NFKC").toLowerCase().replace(/\.(mp3|m4a|aac|wav|flac|ogg)$/,"").replace(/^\d+[a-z]?[\s._-]+/,"").replace(/[^\p{L}\p{N}]/gu,"");
+function setLocal(a,t,f){ const k=a.slug+"/"+t.slug; if(localFiles[k]) URL.revokeObjectURL(localFiles[k].url); localFiles[k]={url:URL.createObjectURL(f), name:f.name}; }
+function assignFiles(files, scope, single){
+  const arr=[...files], miss=[]; let n=0;
+  if(single && arr.length===1){ setLocal(single.a, single.t, arr[0]); return {n:1, miss}; }
+  for(const f of arr){
+    const k=nrm(f.name), cands=[];
+    ALBUMS.forEach(a=>a.tracks.forEach(t=>{ if(nrm(t.title)===k) cands.push([a,t]); }));
+    let hit = cands.length===1 ? cands[0] : (cands.find(c=>c[0]===scope) || null);
+    if(!hit && scope){ const m=f.name.match(/^(\d+)/); const t=m && scope.tracks[+m[1]-1]; if(t) hit=[scope,t]; }
+    if(hit){ setLocal(hit[0],hit[1],f); n++; } else miss.push(f.name);
+  }
+  return {n, miss};
+}
+const fmtT = s => isFinite(s) ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}` : "0:00";
+function setMedia(a,t){ try{ if(!("mediaSession" in navigator)) return;
+  navigator.mediaSession.metadata=new MediaMetadata({title:t.title, artist:"PITCH", album:a.title, artwork:[{src:`img/${a.slug}_s.jpg`, sizes:"400x400", type:"image/jpeg"}]});
+  navigator.mediaSession.setActionHandler("nexttrack",()=>$("#next").click());
+  navigator.mediaSession.setActionHandler("previoustrack",()=>$("#prev").click()); }catch(e){} }
 
 function applyFs(){ document.documentElement.style.setProperty("--lyric",`calc(clamp(22px,5.4vw,34px) * ${(1+fs*0.12).toFixed(2)})`); }
 function applyOff(){ $("#offVal").textContent=(offset>0?"+":offset<0?"−":"±")+Math.abs(offset).toFixed(1); }
 
 function openTrack(a, i, autoplay){
   album=a; ti=i; const t=a.tracks[i];
-  document.body.classList.add("singing");
+  document.body.classList.add("singing"); window.scrollTo(0,0);
   document.documentElement.style.setProperty("--accent",t.color);
   document.title=`${t.title} — PITCH Sing Along`;
   $("#nowTitle").textContent=t.title; $("#nowHook").textContent=t.hook;
   $("#backLink").href="#"+a.slug;
   buildLyrics(t);
   pendingAutoplay=!!autoplay;
+  const lf=localFiles[a.slug+"/"+t.slug];
+  isLocal = offlineMode;
+  document.body.classList.toggle("lmode", isLocal);
+  $("#srcBtn").textContent = isLocal ? "▶ 動画で歌う" : "📵 通信なしで歌う";
+  if(isLocal){
+    if(player && player.pauseVideo) player.pauseVideo();
+    $("#localImg").src=`img/${a.slug}_s.jpg`;
+    $("#localCtl").hidden=!lf; $("#localNeed").hidden=!!lf;
+    if(lf){ $("#localName").textContent="📵 スマホの音源: "+lf.name; if(aud.dataset.k!==a.slug+"/"+t.slug){ aud.src=lf.url; aud.dataset.k=a.slug+"/"+t.slug; } setMedia(a,t); if(autoplay) aud.play().catch(()=>{}); }
+    else { aud.pause(); aud.removeAttribute("src"); aud.dataset.k=""; }
+    return;
+  }
+  aud.pause();
   if(player && player.loadVideoById){ autoplay ? player.loadVideoById(t.yt) : player.cueVideoById(t.yt); }
   else ensurePlayer();
 }
+function curTime(){ if(isLocal) return aud.src ? aud.currentTime : null; return (player && player.getCurrentTime) ? player.getCurrentTime() : null; }
+function seekPlay(sec){ userScrollUntil=0;
+  if(isLocal){ if(!aud.src) return; aud.currentTime=sec; aud.play().catch(()=>{}); }
+  else if(player && player.seekTo){ player.seekTo(sec,true); player.playVideo(); } }
 
 function buildLyrics(t){
   const box=$("#lyrics"); box.innerHTML=""; rows=[]; cur=-2;
@@ -241,7 +338,7 @@ function buildLyrics(t){
     const d=document.createElement("div"); d.className="ln";
     d.innerHTML='<span class="cd"></span><span class="tx"></span>';
     d.querySelector(".tx").textContent=l[1];
-    d.addEventListener("click",()=>{ if(player&&player.seekTo){ player.seekTo(Math.max(0,l[0]-0.6-offset),true); player.playVideo(); userScrollUntil=0; } });
+    d.addEventListener("click",()=>seekPlay(Math.max(0,l[0]-0.6-offset)));
     box.appendChild(d);
     rows.push({s:l[0], e:end, el:d});
   });
@@ -255,8 +352,10 @@ function buildLyrics(t){
 
 function tick(){
   requestAnimationFrame(tick);
-  if(!player || !player.getCurrentTime || !rows.length) return;
-  const t = player.getCurrentTime() + LEAD + offset;
+  if(isLocal){ const d=aud.duration; $("#tm").textContent=`${fmtT(aud.currentTime)} / ${fmtT(d)}`; if(isFinite(d)&&d>0&&document.activeElement!==$("#seek")) $("#seek").value=Math.round(aud.currentTime/d*1000); $("#pp").textContent=aud.paused?"▶":"❚❚"; $("#pp").setAttribute("aria-label",aud.paused?"再生":"一時停止"); }
+  const ct = curTime();
+  if(ct==null || !rows.length) return;
+  const t = ct + LEAD + offset;
   // いまの行 = 始まっていて、まだ終わっていない行
   let idx=-1, last=-1;
   for(let k=0;k<rows.length;k++){ if(rows[k].s<=t){ last=k; if(t<rows[k].e) idx=k; } else break; }
@@ -281,7 +380,7 @@ function follow(k){
 }
 
 function ensurePlayer(){
-  if(!apiReady){ return; }
+  if(!apiReady || isLocal){ return; }
   if(player) return;
   const t=album.tracks[ti];
   player = new YT.Player("player",{
@@ -294,7 +393,22 @@ function ensurePlayer(){
   });
 }
 let pendingNextAuto=false;
-window.onYouTubeIframeAPIReady = ()=>{ apiReady=true; if(album) ensurePlayer(); };
+window.onYouTubeIframeAPIReady = ()=>{ apiReady=true; if(album && document.body.classList.contains("singing")) ensurePlayer(); };
+
+// 通信なしモードの操作
+$("#pp").onclick=()=>{ if(!aud.src) return; aud.paused ? aud.play().catch(()=>{}) : aud.pause(); };
+$("#seek").addEventListener("input",e=>{ if(isFinite(aud.duration)) aud.currentTime=e.target.value/1000*aud.duration; });
+aud.addEventListener("ended",()=>{ if(isLocal && ti+1<album.tracks.length){ pendingNextAuto=true; location.hash=`#${album.slug}/${album.tracks[ti+1].slug}`; } });
+$("#srcBtn").onclick=()=>{ offlineMode=!offlineMode; store.set("offline",offlineMode);
+  if(offlineMode && !localFiles[album.slug+"/"+album.tracks[ti].slug]){ pickCtx={album, single:{a:album,t:album.tracks[ti]}}; $("#pickFile").value=""; $("#pickFile").click(); }
+  openTrack(album,ti,false); };
+$("#pickHere").onclick=()=>{ pickCtx={album, single:{a:album,t:album.tracks[ti]}}; $("#pickFile").value=""; $("#pickFile").click(); };
+$("#pickFile").addEventListener("change",e=>{ const fl=e.target.files; if(!fl||!fl.length||!pickCtx) return;
+  const r=assignFiles(fl, pickCtx.album, pickCtx.single||null);
+  if(r.n){ offlineMode=true; store.set("offline",true); }
+  if(document.body.classList.contains("singing")) openTrack(album,ti,false);
+  else if(pickCtx.album){ renderAlbum(pickCtx.album); albumStatus(pickCtx.album, r.miss); }
+  pickCtx=null; });
 
 // 手でスクロールしたら少しのあいだ自動スクロールを止める
 ["wheel","touchmove"].forEach(ev=>$("#lyrics").addEventListener(ev,()=>{ userScrollUntil=Date.now()+5000; $("#hint").classList.add("show"); },{passive:true}));
@@ -311,14 +425,18 @@ function route(){
   const [as,ts]=location.hash.replace(/^#/,"").split("/");
   const a=ALBUMS.find(x=>x.slug===as), i=a?a.tracks.findIndex(t=>t.slug===ts):-1;
   if(a && i>=0){ const auto=pendingNextAuto; pendingNextAuto=false; openTrack(a,i,auto); return; }
-  document.body.classList.remove("singing"); if(player&&player.pauseVideo) player.pauseVideo();
+  document.body.classList.remove("singing","lmode"); isLocal=false; aud.pause(); if(player&&player.pauseVideo) player.pauseVideo();
   if(a){ renderAlbum(a); document.title=`${a.title} — PITCH Sing Along`; document.documentElement.style.setProperty("--accent",a.color||a.tracks[0].color); }
   else { renderHome(); document.title="PITCH Sing Along"; }
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
-document.addEventListener("keydown",e=>{ if(e.target.closest("input,textarea")||!document.body.classList.contains("singing")||!player||!player.getPlayerState) return;
-  if(e.code==="Space"){ e.preventDefault(); player.getPlayerState()===1?player.pauseVideo():player.playVideo(); } });
+document.addEventListener("keydown",e=>{ if(e.target.closest("input,textarea")||!document.body.classList.contains("singing")||e.code!=="Space") return;
+  if(isLocal){ e.preventDefault(); $("#pp").click(); return; }
+  if(!player||!player.getPlayerState) return; e.preventDefault(); player.getPlayerState()===1?player.pauseVideo():player.playVideo(); });
+
+// ページをスマホに保存(圏外でも開けるように)
+if("serviceWorker" in navigator && location.protocol==="https:" || location.hostname==="localhost"){ try{ navigator.serviceWorker && navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} }
 
 applyFs(); applyOff(); route(); requestAnimationFrame(tick);
 </script>
