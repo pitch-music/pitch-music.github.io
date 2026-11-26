@@ -1,7 +1,7 @@
 // PITCH Sing Along: ページをスマホに保存して、圏外でも開けるようにする。
 // 音源ファイル(mp3)はここでは扱わない(端末のファイルを直接読むだけ)。動画もキャッシュしない。
-const CACHE = "pitch-sing-1eec04be13";
-const PRECACHE = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "img/extra-time_s.jpg", "img/those-days_s.jpg", "img/monsters_s.jpg", "img/last-two-standing_s.jpg", "img/fight_s.jpg"];
+const CACHE = "pitch-sing-170e338fd3";
+const PRECACHE = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "img/extra-time_s.jpg", "img/those-days_s.jpg", "img/monsters_s.jpg", "img/last-two-standing_s.jpg", "img/fight_s.jpg", "img/beat-the-clock_s.jpg"];
 const RUNTIME = "pitch-sing-runtime";   // YouTubeのサムネとフォント(見られたものだけ)
 
 self.addEventListener("install", e => {
